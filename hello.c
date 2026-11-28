@@ -3,6 +3,7 @@
 MODULE_DESCRIPTION("My␣kernel␣module");
 MODULE_AUTHOR("Me");
 MODULE_LICENSE("GPL");
+
 static int my_init(void)
 {
     printk("Hello World I live in your distro now :)\n");

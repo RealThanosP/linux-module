@@ -1,0 +1,118 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{geometry}
+\geometry{a4paper,top=1.8cm,bottom=1.8cm,left=2cm,right=2cm}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.87]
+\usepackage{xcolor,graphicx,listings,fancyhdr,microtype,enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!75!black,urlcolor=teal!70!black,pdfauthor={Παναγόπουλος Αθανάσιος},pdftitle={Λειτουργικά Συστήματα - Αρθρώματα Πυρήνα Linux}}
+\emergencystretch=3em
+\setlength{\headheight}{14pt}
+\setlist{topsep=1.5pt,itemsep=1pt,parsep=0pt}
+\definecolor{codebg}{rgb}{0.97,0.97,0.97}
+\definecolor{codegreen}{rgb}{0.1,0.5,0.2}
+\definecolor{codegray}{rgb}{0.4,0.4,0.4}
+\definecolor{codepurple}{rgb}{0.5,0.1,0.7}
+\definecolor{codeblue}{rgb}{0.1,0.2,0.8}
+\lstdefinestyle{cstyle}{language=C,backgroundcolor=\color{codebg},commentstyle=\color{codegreen}\itshape,keywordstyle=\color{codeblue}\bfseries,numberstyle=\tiny\color{codegray},stringstyle=\color{codepurple},basicstyle=\ttfamily\footnotesize,breaklines=true,keepspaces=true,numbers=left,numbersep=7pt,showstringspaces=false,tabsize=4,frame=single}
+\lstdefinestyle{termstyle}{backgroundcolor=\color{black!92},basicstyle=\ttfamily\footnotesize\color{white},breaklines=true,frame=single,rulecolor=\color{black},numbers=none}
+\lstset{style=cstyle}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsc{Λειτουργικά Συστήματα (ECE ΓΚ702)}}
+\fancyhead[R]{\small\textsc{Kernel Module Linux}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+\begin{center}
+    {\large \textbf{ΠΑΝΕΠΙΣΤΗΜΙΟ ΠΑΤΡΩΝ}}\\[1mm]
+    {\normalsize Τμήμα Ηλεκτρολόγων Μηχανικών \& Τεχνολογίας Υπολογιστών}\\[3mm]
+    {\large \textbf{Λειτουργικά Συστήματα (ECE ΓΚ702)}}\\[1mm]
+    \rule{\textwidth}{0.8pt}\\[3mm]
+    {\LARGE \textbf{Εργασία: Αρθρώματα Πυρήνα Linux}}\\[2mm]
+    \rule{\textwidth}{0.8pt}\\[3mm]
+    \begin{tabular}{ll}
+        \textbf{Φοιτητής:} & Παναγόπουλος Αθανάσιος \\
+        \textbf{Αριθμός Μητρώου (ΑΜ):} & 1107645 \\
+        \textbf{Ημερομηνία:} & \today \\
+        \textbf{Repository:} & \url{https://github.com/RealThanosP/linux-module} \\
+    \end{tabular}
+\end{center}
+\vspace{2mm}
+\section{Άσκηση 1: Πρώτο kernel module}
+Στο \texttt{hello.c} αλλάξαμε τα μηνύματα της \texttt{my\_init()} και της \texttt{my\_exit()}. Η πρώτη εκτελείται κατά τη φόρτωση του module και η δεύτερη κατά την αποφόρτωσή του. Τα μηνύματα γράφονται στο log του πυρήνα μέσω της \texttt{printk()}.
+\lstinputlisting[caption={Το module \texttt{hello.c}}]{../hello.c}
+\subsection*{Αποτέλεσμα}
+Στο log εμφανίστηκαν τα μηνύματα κατά τη φόρτωση και την αποφόρτωση:
+\begin{lstlisting}[style=termstyle]
+Nov 16 22:12:17 hparch kernel: Hello World I live in your distro now :)
+Nov 16 22:12:40 hparch kernel: Sad to see you leave me :(
+\end{lstlisting}
+
+\section{Άσκηση 2: Η δομή \texttt{task\_struct}}
+Η \texttt{task\_struct} είναι η δομή με την οποία ο πυρήνας παρακολουθεί ένα task, δηλαδή μία διεργασία ή ένα νήμα. Κάθε νήμα έχει τη δική του δομή, ακόμη και όταν μοιράζεται με άλλα νήματα πόρους, όπως τη μνήμη και τα ανοιχτά αρχεία.
+
+Μερικά από τα πεδία της είναι:
+\begin{itemize}
+    \item \texttt{pid}, \texttt{tgid} και \texttt{comm}: το αναγνωριστικό του task, το αναγνωριστικό της ομάδας νημάτων και το όνομά του.
+    \item \texttt{\_\_state}, \texttt{prio} και \texttt{policy}: η κατάσταση και στοιχεία για τον χρονοπρογραμματισμό.
+    \item \texttt{mm}, \texttt{files} και \texttt{fs}: δείκτες σε πληροφορίες για τη μνήμη, τα ανοιχτά αρχεία και το περιβάλλον του συστήματος αρχείων.
+    \item \texttt{parent}, \texttt{real\_parent}, \texttt{children} και \texttt{sibling}: σχέσεις με άλλα tasks.
+    \item \texttt{cred}, \texttt{signal}, \texttt{utime} και \texttt{stime}: στοιχεία για τα δικαιώματα, τα σήματα και τον χρόνο εκτέλεσης.
+\end{itemize}
+Ορισμένα πεδία είναι δείκτες προς άλλες δομές. Το macro \texttt{current} δείχνει στο task που εκτελεί εκείνη τη στιγμή τον κώδικα του πυρήνα.
+
+\section{Άσκηση 3: Λίστα διεργασιών}
+Στο \texttt{list-processes.c} χρησιμοποιούμε το \texttt{for\_each\_process(p)} για να διατρέξουμε τις διεργασίες κατά τη φόρτωση. Για καθεμία τυπώνουμε το PID, το PID του γονέα, το όνομα, την κατάσταση και την τιμή nice, η τιμή προτεραιότητας που έχει η διεργασία στην ουρά του scheduler. Κατά την αποφόρτωση τυπώνονται το PID και το όνομα του \texttt{current}.
+\lstinputlisting[caption={Το module \texttt{list-processes.c}}]{../list-processes.c}
+
+\pagebreak
+
+\subsection*{Αποτέλεσμα}
+\begin{lstlisting}[style=termstyle]
+Nov 24 23:50:12 tharch kernel: Process list: 
+Nov 24 23:50:12 tharch kernel: pid = 1; father_id = 0; name = systemd; state=S; nice=0
+Nov 24 23:50:12 tharch kernel: pid = 2; father_id = 0; name = kthreadd; state=S; nice=0
+Nov 24 23:50:12 tharch kernel: pid = 3; father_id = 2; name = pool_workqueue_; state=S; nice=0
+Nov 24 23:50:12 tharch kernel: pid = 4; father_id = 2; name = kworker/R-rcu_g; state=I; nice=-20
+Nov 24 23:50:12 tharch kernel: pid = 5; father_id = 2; name = kworker/R-sync_; state=I; nice=-20
+Nov 24 23:50:12 tharch kernel: pid = 6; father_id = 2; name = kworker/R-kvfre; state=I; nice=-20
+Nov 24 23:50:12 tharch kernel: pid = 7; father_id = 2; name = kworker/R-slub_; state=I; nice=-20
+Nov 24 23:50:12 tharch kernel: pid = 8; father_id = 2; name = kworker/R-netns; state=I; nice=-20
+....
+\end{lstlisting}
+
+\section{Άσκηση 4: Διεργασία και παιδιά}
+Το πρόγραμμα \texttt{forking.c} καλεί επανειλημμένα τη \texttt{fork()}. Μετά από κάθε κλήση, τόσο ο γονέας όσο και το νέο παιδί συνεχίζουν τον βρόχο. Έτσι, τα παιδιά μπορούν να δημιουργήσουν δικά τους παιδιά, δηλαδή εγγόνια της αρχικής διεργασίας. Κάθε διεργασία έχει το δικό της αντίγραφο του μετρητή \texttt{n}.
+
+\subsection*{Τα πεδία και η διάσχιση της λίστας}
+Το \texttt{children} είναι η κεφαλή της λίστας των φυσικών παιδιών ενός task. Το \texttt{sibling} είναι ο σύνδεσμος που τοποθετεί ένα task στη λίστα παιδιών του γονέα του. Στη διάσχιση:
+\begin{lstlisting}
+list_for_each_entry(child, &parent->children, sibling)
+\end{lstlisting}
+το \texttt{child} δείχνει σε κάθε παιδί, το \texttt{\&parent->children} είναι η κεφαλή και το \texttt{sibling} είναι το πεδίο σύνδεσης μέσα σε κάθε \texttt{task\_struct}.
+
+\subsection*{Υλοποίηση του module}
+Το \texttt{list-children.c} δέχεται το PID ως παράμετρο και βρίσκει τη διεργασία με το macro \texttt{for\_each\_process}. Στη συνέχεια διατρέχει τη λίστα \texttt{children} με το \texttt{list\_for\_each\_entry}. Για κάθε παιδί τυπώνει το PID και το όνομά του. Με μη έγκυρο PID ή όταν δεν βρεθεί η διεργασία επιστρέφει αντίστοιχο σφάλμα.
+\lstinputlisting[caption={Το module \texttt{list-children.c}}]{../list-children.c}
+
+\subsection*{Δοκιμή και παρατήρηση}
+Το \texttt{forking} εκτελείται σε ένα τερματικό. Σε δεύτερο τερματικό φορτώνουμε το module με το PID που τύπωσε το πρόγραμμα και διαβάζουμε το log. Η παράμετρος επιτρέπει αλλαγή PID σε νέα φόρτωση χωρίς επαναμεταγλώττιση.
+\begin{lstlisting}[style=termstyle]
+sudo insmod ./list-children.ko pid=<PID>
+sudo dmesg | tail -n 30
+\end{lstlisting}
+\begin{lstlisting}[style=termstyle]
+[ 7979.468807] list-children: Listing children of PID 271505:
+[ 7979.468810] list-children: childPID= 271563; name=forking
+[ 7979.468812] list-children: childPID= 271599; name=forking
+[ 7979.468813] list-children: childPID= 271628; name=forking
+[ 7979.468814] list-children: childPID= 271674; name=forking
+[ 7979.468815] list-children: childPID= 271713; name=forking
+\end{lstlisting}
+Η λίστα δείχνει τα άμεσα παιδιά της επιλεγμένης διεργασίας, όχι όλα τα εγγόνια και τους υπόλοιπους απογόνους της. Ο αριθμός τους εξαρτάται από τη στιγμή της φόρτωσης, επειδή οι διεργασίες δημιουργούνται και τερματίζονται κατά την εκτέλεση.
+\end{document}
+
+
